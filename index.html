@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Bowling Strike 3D</title>
+<meta name="claude:search" content="A playable 3D ten-pin bowling game with physics-driven pins, official ten-frame scoring and mouse or touch throwing. Players earn coins, buy ball skins, effects and themed lanes, and claim daily rewards. Blue neon arcade look. Also known as an arcade bowling alley game.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#04103a">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body data-phase="menu">
+<canvas id="game" aria-label="Bowling lane. Drag to aim and set power, release to throw."></canvas>
+<canvas id="confetti" aria-hidden="true"></canvas>
+
+<div id="hud" hidden>
+  <div class="tl"><small>Score</small><b id="score">0</b><small id="goal"></small></div>
+  <ol id="board" aria-label="Scoreboard"></ol>
+  <div class="tr"><span class="coinchip"></span><button type="button" id="pauseBtn" class="round" data-act="pause" aria-label="Pause"></button></div>
+  <div class="info">
+    <div class="kv"><small>Frame</small><b><span id="frameNo">1</span><i>/10</i></b></div>
+    <div class="kv"><small>Balls left <span id="ballsN" class="sr"></span></small><span id="balls"></span></div>
+    <div class="kv"><small>Pins left</small><b id="pinsN">10</b></div>
+    <div id="pins" aria-hidden="true"></div>
+    <div class="tally"><span class="x">X <b id="cX">0</b></span><span class="sp">/ <b id="cS">0</b></span><span>Open <b id="cO">0</b></span></div>
+  </div>
+  <div class="aim">
+    <p id="hint" hidden></p>
+    <div class="gauges">
+      <button type="button" id="nudgeL" class="round" aria-label="Move left"></button>
+      <div class="gauge"><span>Power <b id="powerN">0%</b></span><div id="power"><i></i></div></div>
+      <div class="gauge d"><div id="dir"><i></i></div><b id="dirN">Straight</b></div>
+      <button type="button" id="nudgeR" class="round" aria-label="Move right"></button>
+    </div>
+  </div>
+</div>
+
+<div id="callout" hidden role="status"></div>
+<main id="screen" hidden></main>
+<div id="modal" hidden></div>
+<div id="toasts" role="status"></div>
+<div id="loading"><h1 class="logo"><span>Bowling</span><span>Strike</span><em>3D</em></h1><p>Loading</p><div class="spin"></div></div>
+
+<script src="vendor/three.min.js"></script>
+<script src="vendor/rapier.js"></script>
+<script src="js/core.js"></script>
+<script src="js/catalog.js"></script>
+<script src="js/scoring.js"></script>
+<script src="js/save.js"></script>
+<script src="js/economy.js"></script>
+<script src="js/progression.js"></script>
+<script src="js/physics.js"></script>
+<script src="js/textures.js"></script>
+<script src="js/renderer.js"></script>
+<script src="js/actors.js"></script>
+<script src="js/environment.js"></script>
+<script src="js/camera.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/effects.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/game.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
