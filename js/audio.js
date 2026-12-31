@@ -77,7 +77,7 @@
       src.connect(this.rollF); this.rollF.connect(this.rollG); this.rollG.connect(this.sfx); src.start();
       this.pa = new HallSpeakers(c, this.sfx); this.pa.setHall(this.hall);
       for (const [name, clip] of Object.entries(BS.CLIPS)) {
-        const bytes = Uint8Array.from(atob(clip.mp3), (ch) => ch.charCodeAt(0));
+        const bytes = Uint8Array.from(atob(clip.data), (ch) => ch.charCodeAt(0));
         c.decodeAudioData(bytes.buffer).then((b) => { this.clips[name] = b; }).catch((e) => console.warn('Clip ' + name + ' could not be decoded', e));
       }
       this.setVolumes(this.vol);

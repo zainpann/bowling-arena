@@ -158,13 +158,15 @@
       if (!((this.quiet > 0.3 && this.state.t > 0.7) || this.state.t > 4)) return;
       const P = this.physics, down = Math.max(0, this.fm.standing - P.standingCount()), gutter = P.ball.gutter;
       /* Only when this ball left the lone pin, so missing it again does not repeat the clip. */
-      const onePin = down > 0 && this.fm.standing - down === 1;
+      const left = this.fm.standing - down, onePin = down > 0 && left === 1, allDown = down > 0 && left === 0;
       P.stowBall();
       const res = this.fm.record(down);
       this.last = res;
       this.progress.delivery(res);
       this.ui.hud(); this.board(); this.celebrate(res, gutter);
       if (onePin) this.audio.announce('onePin', 0.35);
+      /* Strike or spare: waits for the fanfare's first notes so the words are clear. */
+      if (allDown) this.audio.announce('allDown', 0.8);
       if (res.matchComplete) this.state.to('ending');
       else { this.state.to('cycle'); this.cycled = false; }
     }
