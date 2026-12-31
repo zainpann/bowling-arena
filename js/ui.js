@@ -62,7 +62,8 @@
         filter: () => { this.filter = arg; this.open('history'); },
         scores: () => { this.scoreTab = arg; this.open('scores'); },
         pick: () => { this.pick = arg; this.open(this.name); },
-        select: () => { g.shop.select(arg); g.applySelection(); this.open(this.name); },
+        neon: () => { g.toggleNeon(); this.open('menu'); const b = $('.neon', this.screen); if (b) b.focus(); },
+        select: () => { if (g.shop.select(arg) && BS.item(arg).kind === 'env') { this.data.settings.neon = false; g.save.save(); } g.applySelection(); this.open(this.name); },
         buy: () => this.buy(arg),
         claimDay: () => { const r = g.daily.claim(); if (r) { this.rain(el, r.amount); g.audio.play('coin'); this.toast('gift', 'Day ' + r.day + ' claimed', 'Come back tomorrow to keep your streak.', r.amount); } this.open('daily'); },
         claim: () => { const r = g.challenges.claim(arg); if (r) { this.rain(el, r.amount); g.audio.play('coin'); } this.open('challenges'); },
@@ -116,19 +117,20 @@
 
     menu() {
       const g = this.g, l = g.progress.level, dot = (on) => (on ? '<em class="dot" aria-label="Reward ready"></em>' : '');
-      const ready = g.challenges.list().some((c) => c.done && !c.claimed), env = BS.item(this.data.selected.env);
+      const ready = g.challenges.list().some((c) => c.done && !c.claimed), env = BS.item(g.venue), neon = g.venue === 'neonlane';
       const tile = (to, ic, label, on) => act('open:' + to, icon(ic) + '<span>' + label + '</span>' + dot(on), 'tile');
       return '<div class="menu"><div class="profile">' + this.badge() + '<div><strong>Level ' + l.level + '</strong><div class="bar"><i style="width:' + (100 * l.into / l.need) + '%"></i></div><small>' + fmt(l.into) + ' / ' + fmt(l.need) + ' XP</small></div></div>' +
         '<button type="button" class="coinchip" data-act="open:wallet" aria-label="Open wallet">' + COIN + '<b></b></button>' +
         '<h1 class="logo"><span>Bowling</span><span>Strike</span><em>3D</em></h1>' +
-        '<div class="go">' + act('play', icon('play') + '<span>Play Game</span>', 'play') + '<p>' + env.name + ', target ' + env.target + '</p></div>' +
+        '<div class="go">' + act('play', icon('play') + '<span>Play Game</span>', 'play') + act('neon', '<i></i><span>Neon lights</span><b>' + (neon ? 'On' : 'Off') + '</b>', 'neon' + (neon ? ' on' : ''), 'aria-pressed="' + neon + '"') + '<p>' + env.name + ', target ' + env.target + '</p></div>' +
         '<nav class="tiles" aria-label="Main menu">' + tile('balls', 'ball', 'Ball Selection') + tile('lanes', 'lane', 'Lane Selection') + tile('shop', 'shop', 'Coin Shop') + tile('wallet', 'wallet', 'Wallet') +
         tile('daily', 'gift', 'Daily Rewards', g.daily.status().canClaim) + tile('challenges', 'target', 'Daily Challenges', ready) + tile('achievements', 'medal', 'Achievements') + tile('scores', 'chart', 'High Scores') + tile('settings', 'gear', 'Settings') + '</nav></div>';
     }
 
+    using(it) { return (it.kind === 'env' ? this.g.venue : this.data.selected[it.kind]) === it.id; }
     /* One button that says what can be done with an item right now. */
     itemButton(it) {
-      const g = this.g, sel = this.data.selected[it.kind] === it.id;
+      const g = this.g, sel = this.using(it);
       if (g.shop.owns(it.id)) {
         if (sel) return it.kind === 'effect' || it.kind === 'frame' ? act('select:' + it.id, 'Take off', 'btn ghost') : '<span class="btn using">' + icon('check') + 'Selected</span>';
         return act('select:' + it.id, 'Use this', 'btn');
@@ -137,7 +139,7 @@
     }
     status(it) {
       if (!this.g.shop.owns(it.id)) return coins(it.price);
-      return this.data.selected[it.kind] === it.id ? '<span class="tag on">Selected</span>' : '<span class="tag">Owned</span>';
+      return this.using(it) ? '<span class="tag on">Selected</span>' : '<span class="tag">Owned</span>';
     }
     preview(it) {
       if (it.kind === 'env') return '<img class="shot" src="assets/env-' + it.id + '.jpg" alt="' + it.name + '">';

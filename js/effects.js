@@ -144,7 +144,7 @@
     model(id) { return this.models[id] || (this.models[id] = BS.buildBall(id)); }
     size(w, h, ratio) { this.r.setPixelRatio(ratio); this.r.setSize(w, h, false); this.cam.aspect = w / h; this.cam.position.z = w / h < 1 ? 5 / (w / h) : 5; this.cam.lookAt(0, 0, 0); this.cam.updateProjectionMatrix(); }
 
-    pose(m, spin) { m.rotation.set(0.62, 0, 0); m.rotateOnWorldAxis(T.Object3D.DEFAULT_UP, spin); }
+    pose(m, spin) { m.rotation.set(0.85, 0, 0); m.rotateOnWorldAxis(T.Object3D.DEFAULT_UP, spin); }
     /* Still image of a ball. The files in assets/ball-*.png were made with this. */
     thumb(id) {
       if (this.thumbs[id]) return this.thumbs[id];

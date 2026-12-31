@@ -38,7 +38,7 @@
       this.input = new BS.InputManager(canvas);
       this.physics = new BS.PhysicsManager();
       const pinMat = BS.pinMaterial();
-      this.pins = this.physics.pins.map((p) => new BS.BowlingPin(p, this.scene, pinMat));
+      this.pins = this.physics.pins.map((p, i) => new BS.BowlingPin(p, this.scene, pinMat, i));
       this.ball = new BS.BowlingBall(this.physics.ball, this.scene);
       this.setter = new BS.Pinsetter(this.physics, this.scene);
       this.fx = new BS.EffectsManager(this.scene);
@@ -85,10 +85,18 @@
       if (this.pipe.name !== s.quality || !this.qualitySet) { this.qualitySet = true; this.pipe.setQuality(s.quality); this.env.applyQuality(this.pipe.quality); }
       this.fx.amount = this.pipe.quality.particles;
     }
+    /* The menu's neon switch lends the Neon venue to anyone. It does not unlock it: ownership,
+       price and level stay as they are, and switching off returns to the chosen lane. */
+    get venue() { return this.save.data.settings.neon ? 'neonlane' : this.save.data.selected.env; }
+    toggleNeon() {
+      const d = this.save.data;
+      if (this.venue === 'neonlane') { d.settings.neon = false; if (d.selected.env === 'neonlane') d.selected.env = 'classic'; } else d.settings.neon = true;
+      this.save.save(); this.applySelection();
+    }
     applySelection() {
       const s = this.save.data.selected;
       this.ball.setSkin(s.ball); this.effect = s.effect;
-      if (!this.state.inMatch) this.env.load(s.env);
+      if (!this.state.inMatch) this.env.load(this.venue);
       this.audio.setVenue(this.env.id);
     }
 
@@ -160,12 +168,13 @@
       if (!((this.quiet > 0.3 && this.state.t > 0.7) || this.state.t > 4)) return;
       const P = this.physics, down = Math.max(0, this.fm.standing - P.standingCount()), gutter = P.ball.gutter;
       /* Only when this ball knocked something down, so missing the last few pins does not repeat the clip. */
-      const left = this.fm.standing - down, fewPins = down > 0 && left >= 1 && left <= 3, allDown = down > 0 && left === 0;
+      const left = this.fm.standing - down, onePin = down > 0 && left === 1, fewPins = down > 0 && (left === 2 || left === 3), allDown = down > 0 && left === 0;
       P.stowBall();
       const res = this.fm.record(down);
       this.last = res;
       this.progress.delivery(res);
       this.ui.hud(); this.board(); this.celebrate(res, gutter);
+      if (onePin) this.audio.announce('onePin', 0.2);
       if (fewPins) this.audio.announce('fewPins', 0.35);
       /* Strike or spare: waits for the fanfare's first notes so the words are clear. */
       if (allDown) this.audio.announce('allDown', 0.8);

@@ -22,7 +22,7 @@
     selected: { ball: 'ocean', effect: null, frame: null, env: 'classic' },
     achievements: {},
     daily: { login: { lastClaim: null, streak: 0 }, challenges: { date: null, progress: {}, claimed: {} } },
-    settings: { music: 0.45, sfx: 0.8, camera: 1, control: 1, quality: touch() ? 'medium' : 'high', seenHelp: false }
+    settings: { music: 0.45, sfx: 0.8, camera: 1, control: 1, quality: touch() ? 'medium' : 'high', seenHelp: false, neon: false }
   });
 
   const num = (v, d = 0, max = Number.MAX_SAFE_INTEGER) => (Number.isFinite(v) && v >= 0 ? Math.min(v, max) : d);
@@ -73,7 +73,7 @@
     d.settings.camera = BS.clamp(num(g.camera, 1), 0.3, 2);
     d.settings.control = BS.clamp(num(g.control, 1), 0.4, 2);
     if (['low', 'medium', 'high'].includes(g.quality)) d.settings.quality = g.quality;
-    d.settings.seenHelp = !!g.seenHelp;
+    d.settings.seenHelp = !!g.seenHelp; d.settings.neon = g.neon === true;
     return d;
   }
 

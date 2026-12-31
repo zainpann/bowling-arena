@@ -33,16 +33,16 @@
         }
         case 'intro': {
           const u = BS.smooth(this.t / 3.2);
-          p.set(BS.lerp(-5.2, ctx.stance * 0.6, u), BS.lerp(3.3, 1.5, u), BS.lerp(9.6, 4.5, u));
-          l.set(BS.lerp(1.4, 0, u), BS.lerp(0.9, -0.1, u), BS.lerp(-5, -9, u)); this.rate = 9; break;
+          p.set(BS.lerp(-5.2, ctx.stance * 0.6, u), BS.lerp(3.3, 1.22, u), BS.lerp(9.6, 3.35, u));
+          l.set(BS.lerp(1.4, 0, u), BS.lerp(0.9, -0.55, u), BS.lerp(-5, -9, u)); this.rate = 9; break;
         }
         case 'aim':
-          p.set(ctx.stance * 0.7 - ctx.aim * 1.6 * this.sensitivity, 1.5, 4.5);
-          l.set(ctx.stance * 0.35 + ctx.aim * 7 * this.sensitivity, -0.1, -9); this.rate = 4.2; break;
+          p.set(ctx.stance * 0.7 - ctx.aim * 1.6 * this.sensitivity, 1.22, 3.35);
+          l.set(ctx.stance * 0.35 + ctx.aim * 7 * this.sensitivity, -0.55, -9); this.rate = 4.2; break;
         case 'follow':
-          p.set(b.x * 0.55, 0.95, Math.max(b.z + 2.5, -15.35)); l.set(b.x * 0.5, 0.2, Math.max(b.z - 4.5, -18.9)); this.rate = 5.5 * follow; break;
+          p.set(b.x * 0.55, 0.78, Math.max(b.z + 2.15, -15.6)); l.set(b.x * 0.5, 0.2, Math.max(b.z - 4.5, -18.9)); this.rate = 5.5 * follow; this.baseFov = 49; break;
         case 'pins':
-          p.set(0.62, 1.22, tall ? -14.7 : -15.55); l.set(0, 0.14, -18.72); this.rate = 5 * follow; break;
+          p.set(0.42, 0.62, tall ? -14.7 : -15.8); l.set(0, 0.22, -18.72); this.baseFov = 40; this.rate = 5 * follow; break;
         case 'results':
           p.set(Math.sin(this.t * 0.2) * 1.4, 1.05, -14.4); l.set(0, 0.5, -18.4); this.rate = 2; shift = tall ? [0, 0.3] : [0, 0]; break;
       }

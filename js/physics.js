@@ -13,6 +13,7 @@
   /* Hall speakers: a pair by the score monitors and a pair nearer the pins. */
   BS.SPEAKERS = [[-3.35, 3.15, -5.95], [3.35, 3.15, -5.95], [-3.35, 3.15, -12.6], [3.35, 3.15, -12.6]];
   D.outer = D.laneHalf + D.gutterW;
+  BS.LANE_PITCH = 1.9;                                    /* centre to centre, for the neighbouring lanes */
 
   /* Regulation pin profile as [height, radius], converted from inches. */
   BS.PIN_PROFILE = [

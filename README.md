@@ -24,14 +24,15 @@ Open `index.html` in Chrome, Edge or Firefox. There is nothing to install or bui
 | `js/physics.js` | PhysicsManager: Rapier world at 240 steps a second, real lane measurements |
 | `js/actors.js` | BowlingPin, BowlingBall, Pinsetter |
 | `js/environment.js` | BowlingLane, EnvironmentManager (five venues) |
-| `js/renderer.js` | Reflections, bloom, quality levels |
+| `js/textures.js` | All surface patterns, baked once on the graphics card at start-up |
+| `js/renderer.js` | Lane wood and reflection shader, bloom, quality levels |
 | `js/camera.js` | CameraController, InputManager |
 | `js/economy.js` | CoinWallet, CoinShop, DailyRewards, DailyChallenges, MatchRewards |
 | `js/progression.js` | PlayerProgression, AchievementManager |
 | `js/save.js` | SaveManager, versioning, repair, storage adapter |
 | `js/catalog.js` | Prices, rewards, unlock levels, targets |
 | `js/game.js` | GameEngine, GameStateManager |
-| `js/clips.js` | Recorded clips for the hall speakers (1 to 3 pins left: MashAllah; all pins down: well; gutter ball: kahan gir gaya) |
+| `js/clips.js` | Recorded clips for the hall speakers (2 or 3 pins left: MashAllah; 1 pin left: haha; all pins down: well; gutter ball: kahan gir gaya) |
 | `js/ui.js`, `js/audio.js`, `js/effects.js` | Screens and HUD, sound, particles and previews |
 
 Open `tests/index.html` to run the scoring, economy and save tests.
