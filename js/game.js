@@ -139,12 +139,14 @@
       if (this.paused || !this.state.to('rolling')) return;
       this.physics.launch(angle, 6 + 5.5 * this.aimIn.power);
       this.audio.release(); this.camera.set('follow'); this.ui.hint('');
-      this.stall = 0; this.aimIn = { power: 0, angle: 0 };
+      this.stall = 0; this.gutterSeen = false; this.aimIn = { power: 0, angle: 0 };
     }
 
     updateRolling(dt) {
       const P = this.physics, b = P.ball.body.translation(), speed = P.ballSpeed();
       this.audio.roll(b.y > -0.12 && P.ball.live ? speed : 0, P.ball.gutter);
+      /* Called while the ball is still rolling. A ball knocked off the lane by the pins does not count. */
+      if (P.ball.gutter && !this.gutterSeen) { this.gutterSeen = true; if (b.z > -17.85) this.audio.announce('gutter'); }
       if (this.camera.mode === 'follow' && b.z < -14.6) this.camera.set('pins');
       if (b.z < -17.85 && !this.slowmoDone && !P.ball.gutter) { this.slowmoDone = true; this.slowmo = 0.5; }
       this.stall = speed < 0.12 ? this.stall + dt : 0;
@@ -157,14 +159,14 @@
       this.quiet = this.physics.pinsQuiet() || this.physics.allDown() ? this.quiet + dt : 0;
       if (!((this.quiet > 0.3 && this.state.t > 0.7) || this.state.t > 4)) return;
       const P = this.physics, down = Math.max(0, this.fm.standing - P.standingCount()), gutter = P.ball.gutter;
-      /* Only when this ball left the lone pin, so missing it again does not repeat the clip. */
-      const left = this.fm.standing - down, onePin = down > 0 && left === 1, allDown = down > 0 && left === 0;
+      /* Only when this ball knocked something down, so missing the last few pins does not repeat the clip. */
+      const left = this.fm.standing - down, fewPins = down > 0 && left >= 1 && left <= 3, allDown = down > 0 && left === 0;
       P.stowBall();
       const res = this.fm.record(down);
       this.last = res;
       this.progress.delivery(res);
       this.ui.hud(); this.board(); this.celebrate(res, gutter);
-      if (onePin) this.audio.announce('onePin', 0.35);
+      if (fewPins) this.audio.announce('fewPins', 0.35);
       /* Strike or spare: waits for the fanfare's first notes so the words are clear. */
       if (allDown) this.audio.announce('allDown', 0.8);
       if (res.matchComplete) this.state.to('ending');
@@ -180,7 +182,7 @@
         else ui.callout('STRIKE!', s > 3 ? s + ' in a row' : s === 2 ? 'Double' : 'All ten down', 'red', 1.7);
         this.audio.play('strike'); this.fx.burst('strike'); this.confetti.fire(70);
       } else if (res.type === 'spare') { ui.callout('SPARE!', 'Next ball counts double', 'blue', 1.6); this.audio.play('spare'); this.fx.burst('spare'); }
-      else if (gutter && !res.pins) { ui.callout('GUTTER BALL', 'No pins', 'plain', 1.3); this.audio.play('gutter'); }
+      else if (gutter && !res.pins) { ui.callout('GUTTER BALL', 'No pins', 'plain', 1.3); if (!this.audio.speaking) this.audio.play('gutter'); }
       else ui.callout(String(res.pins), res.pins === 1 ? 'pin down' : 'pins down', 'plain', 1.2);
       if (res.frameComplete && !res.matchComplete) ui.frameDone(res.frame);
     }

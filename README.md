@@ -31,7 +31,7 @@ Open `index.html` in Chrome, Edge or Firefox. There is nothing to install or bui
 | `js/save.js` | SaveManager, versioning, repair, storage adapter |
 | `js/catalog.js` | Prices, rewards, unlock levels, targets |
 | `js/game.js` | GameEngine, GameStateManager |
-| `js/clips.js` | Recorded clips for the hall speakers (one pin left: MashAllah; all pins down: well) |
+| `js/clips.js` | Recorded clips for the hall speakers (1 to 3 pins left: MashAllah; all pins down: well; gutter ball: kahan gir gaya) |
 | `js/ui.js`, `js/audio.js`, `js/effects.js` | Screens and HUD, sound, particles and previews |
 
 Open `tests/index.html` to run the scoring, economy and save tests.
