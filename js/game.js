@@ -103,7 +103,7 @@
       if (first) this.ui.phase('menu');
       this.ui.open('menu');
     }
-    resetTable() { this.setter.reset(); this.physics.placeBall(0); this.fx.clear(); this.aiming = false; this.aimIn = { power: 0, angle: 0 }; this.slowmo = 0; this.stance = 0; this.audio.roll(0); }
+    resetTable() { this.setter.reset(); this.physics.placeBall(0); this.fx.clear(); this.aiming = false; this.aimIn = { power: 0, angle: 0 }; this.slowmo = 0; this.stance = 0; this.audio.roll(0); this.audio.stopAnnouncement(); }
 
     startMatch() {
       this.paused = false;
@@ -157,11 +157,14 @@
       this.quiet = this.physics.pinsQuiet() || this.physics.allDown() ? this.quiet + dt : 0;
       if (!((this.quiet > 0.3 && this.state.t > 0.7) || this.state.t > 4)) return;
       const P = this.physics, down = Math.max(0, this.fm.standing - P.standingCount()), gutter = P.ball.gutter;
+      /* Only when this ball left the lone pin, so missing it again does not repeat the clip. */
+      const onePin = down > 0 && this.fm.standing - down === 1;
       P.stowBall();
       const res = this.fm.record(down);
       this.last = res;
       this.progress.delivery(res);
       this.ui.hud(); this.board(); this.celebrate(res, gutter);
+      if (onePin) this.audio.announce('onePin', 0.35);
       if (res.matchComplete) this.state.to('ending');
       else { this.state.to('cycle'); this.cycled = false; }
     }
@@ -240,6 +243,7 @@
       this.fx.showGuide(aimOn, this.stance, angle, this.aiming ? this.aimIn.power : 0, this.time);
       if (aimOn) this.ui.meter(this.aiming ? this.aimIn.power : 0, angle);
       this.camera.update(this.paused ? 0 : real, { ball: this.ball.root.position, stance: this.stance, aim: angle, aspect: innerWidth / innerHeight });
+      this.audio.listen(this.camera.cam);
       this.confetti.update(real); this.ui.update(real);
     }
     render() { this.pipe.render(this.scene, this.camera.cam); }

@@ -364,6 +364,13 @@
         box(grp, shell, 1.72, 1.02, 0.1, x, 2.95, -5.95); mesh(new T.PlaneGeometry(1.62, 0.91), screen, x, 2.95, -5.89, grp);
         cyl(grp, shell, 0.025, 0.025, 1.4, x, 4.1, -5.95, 8);
       }
+      const cone = std({ color: 0x2c313d, roughness: 0.8 });
+      for (const [x, y, z] of BS.SPEAKERS) {
+        const s = new T.Group(); s.position.set(x, y, z); s.rotation.x = 0.28; grp.add(s);
+        box(s, shell, 0.34, 0.56, 0.3, 0, 0, 0);
+        for (const [cy, r] of [[-0.1, 0.13], [0.16, 0.06]]) { const c = cyl(s, cone, r, r * 0.8, 0.02, 0, cy, 0.155, 20); c.rotation.x = Math.PI / 2; }
+        cyl(grp, shell, 0.015, 0.015, 1.3, x, y + 0.9, z, 6);
+      }
       this.scene.add(grp);
       return { g, t };
     }

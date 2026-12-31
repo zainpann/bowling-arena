@@ -12,8 +12,51 @@
     royal:    { bpm: 100, chords: [[50, 'm'], [46, 'M'], [41, 'M'], [45, 'M']], lead: 'triangle', swing: 0, tune: [0, 4, 7, 12, 16, 12, 7, 4] }
   };
 
+  /* How each venue echoes: tail length in seconds and how much of it is heard. */
+  const HALLS = {
+    classic: { tail: 1.2, wet: 0.5 }, neonlane: { tail: 1.4, wet: 0.5 }, space: { tail: 3, wet: 0.65 },
+    tropical: { tail: 0.45, wet: 0.25 }, royal: { tail: 2.1, wet: 0.6 }
+  };
+
+  /* Hall loudspeakers. Whatever goes into .input sounds like it comes from the cabinets
+     hanging over the lanes: narrow speaker tone, evened-out level, then the room. */
+  class HallSpeakers {
+    constructor(c, out) {
+      this.c = c; this.input = c.createGain();
+      const filter = (type, f, q, g) => { const b = c.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; if (g) b.gain.value = g; return b; };
+      const level = c.createDynamicsCompressor(); level.threshold.value = -26; level.ratio.value = 6; level.attack.value = 0.004; level.release.value = 0.18;
+      const drive = c.createWaveShaper(), curve = new Float32Array(1025);
+      for (let i = 0; i < 1025; i++) { const x = i / 512 - 1; curve[i] = Math.tanh(x * 1.8) / Math.tanh(1.8); }
+      drive.curve = curve;
+      const chain = [this.input, level, drive, filter('highpass', 280, 0.8), filter('peaking', 1700, 0.9, 5), filter('lowpass', 4600, 0.7)];
+      chain.reduce((a, b) => { a.connect(b); return b; });
+      /* The leveller adds a lot of make-up gain, so trim back to sit just above the pins. */
+      const last = c.createGain(); last.gain.value = 0.24; chain[chain.length - 1].connect(last);
+      /* Each cabinet is placed in 3D and arrives a few milliseconds apart. */
+      BS.SPEAKERS.forEach(([x, y, z], i) => {
+        const d = c.createDelay(0.1), p = c.createPanner(); d.delayTime.value = [0, 0.007, 0.019, 0.027][i];
+        p.panningModel = 'HRTF'; p.distanceModel = 'inverse'; p.refDistance = 5; p.rolloffFactor = 0.7; p.positionX.value = x; p.positionY.value = y; p.positionZ.value = z;
+        last.connect(d); d.connect(p); p.connect(out);
+      });
+      this.room = c.createConvolver(); this.wet = c.createGain(); last.connect(this.room); this.room.connect(this.wet); this.wet.connect(out);
+    }
+    setHall({ tail, wet }) {
+      const c = this.c, n = Math.floor(c.sampleRate * tail), ir = c.createBuffer(2, n, c.sampleRate), gap = c.sampleRate * 0.018;
+      for (let ch = 0; ch < 2; ch++) {
+        const d = ir.getChannelData(ch); let low = 0;
+        for (let i = 0; i < n; i++) {
+          const t = i / n;
+          low += (Math.random() * 2 - 1 - low) * (0.6 - 0.48 * t);         /* echoes get duller as they fade */
+          d[i] = i < gap ? 0 : low * Math.pow(10, -3 * t);
+        }
+      }
+      this.room.buffer = ir; this.wet.gain.value = wet;
+    }
+  }
+  BS.HallSpeakers = HallSpeakers;
+
   class AudioManager {
-    constructor() { this.vol = { music: 0.45, sfx: 0.8 }; this.song = SONGS.classic; this.hits = 0; }
+    constructor() { this.vol = { music: 0.45, sfx: 0.8 }; this.song = SONGS.classic; this.hall = HALLS.classic; this.hits = 0; this.clips = {}; }
 
     /* Browsers only allow sound after a gesture. */
     unlock() {
@@ -32,6 +75,11 @@
       this.rollF = c.createBiquadFilter(); this.rollF.type = 'lowpass'; this.rollF.frequency.value = 180;
       this.rollG = c.createGain(); this.rollG.gain.value = 0;
       src.connect(this.rollF); this.rollF.connect(this.rollG); this.rollG.connect(this.sfx); src.start();
+      this.pa = new HallSpeakers(c, this.sfx); this.pa.setHall(this.hall);
+      for (const [name, clip] of Object.entries(BS.CLIPS)) {
+        const bytes = Uint8Array.from(atob(clip.mp3), (ch) => ch.charCodeAt(0));
+        c.decodeAudioData(bytes.buffer).then((b) => { this.clips[name] = b; }).catch((e) => console.warn('Clip ' + name + ' could not be decoded', e));
+      }
       this.setVolumes(this.vol);
       this.next = c.currentTime + 0.1; this.step = 0;
       this.timer = setInterval(() => this.schedule(), 40);
@@ -42,7 +90,36 @@
       this.music.gain.setTargetAtTime(v.music * v.music * 0.5, this.ctx.currentTime, 0.05);
       this.sfx.gain.setTargetAtTime(v.sfx, this.ctx.currentTime, 0.02);
     }
-    setVenue(id) { this.song = SONGS[id] || SONGS.classic; }
+    setVenue(id) {
+      this.song = SONGS[id] || SONGS.classic;
+      const hall = HALLS[id] || HALLS.classic;
+      if (hall !== this.hall) { this.hall = hall; if (this.pa) this.pa.setHall(hall); }
+    }
+
+    /* ---- Hall announcements ---- */
+    announce(name, delay = 0) {
+      this.stopAnnouncement();
+      const buffer = this.clips[name];
+      if (!this.ctx || !buffer) return false;
+      const c = this.ctx, src = c.createBufferSource(), g = c.createGain();
+      src.buffer = buffer; g.gain.value = BS.CLIPS[name].gain;
+      src.connect(g); g.connect(this.pa.input); src.start(c.currentTime + delay);
+      this.dip(delay + buffer.duration + 0.3);
+      this.speaking = { src, g }; src.onended = () => { if (this.speaking && this.speaking.src === src) this.speaking = null; };
+      return true;
+    }
+    stopAnnouncement() {
+      if (!this.speaking) return;
+      const { src, g } = this.speaking, t = this.ctx.currentTime; this.speaking = null;
+      g.gain.setTargetAtTime(0, t, 0.03); src.stop(t + 0.2); this.dip(0);
+    }
+    /* Ears follow the camera, so the speakers stay put while the view moves. */
+    listen(cam) {
+      if (!this.ctx) return;
+      const l = this.ctx.listener, m = cam.matrixWorld.elements, v = [m[12], m[13], m[14], -m[8], -m[9], -m[10], m[4], m[5], m[6]];
+      if (l.positionX) ['positionX', 'positionY', 'positionZ', 'forwardX', 'forwardY', 'forwardZ', 'upX', 'upY', 'upZ'].forEach((k, i) => { l[k].value = v[i]; });
+      else { l.setPosition(v[0], v[1], v[2]); l.setOrientation(...v.slice(3)); }
+    }
     suspend() { if (this.ctx) this.ctx.suspend().catch(() => {}); }
 
     /* ---- Voices ---- */

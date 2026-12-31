@@ -10,6 +10,8 @@
     approach: 4.6, ballR: 0.1085, ballMass: 6.6, ballZ: 0.25,
     pinH: 0.381, pinCom: 0.1473, pinMass: 1.53, pinGap: 0.3048
   });
+  /* Hall speakers: a pair by the score monitors and a pair nearer the pins. */
+  BS.SPEAKERS = [[-3.35, 3.15, -5.95], [3.35, 3.15, -5.95], [-3.35, 3.15, -12.6], [3.35, 3.15, -12.6]];
   D.outer = D.laneHalf + D.gutterW;
 
   /* Regulation pin profile as [height, radius], converted from inches. */
