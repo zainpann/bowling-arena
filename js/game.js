@@ -129,7 +129,7 @@
     }
     beginAim() {
       if (!this.state.to('aim')) return;
-      this.touched = false; this.camera.set('aim');
+      this.touched = false; this.hurried = false; this.camera.set('aim');
       this.ui.hud();
       if (this.fm.rolls.length === 0) this.ui.hint('Drag up or down for power and sideways to aim. Release to throw.', true);
     }
@@ -239,6 +239,8 @@
           case 'aim': {
             const ax = this.input.stanceAxis || this.nudge;
             if (ax && !this.aiming) { this.stance = BS.clamp(this.stance + ax * real * 0.32, -0.4, 0.4); this.physics.placeBall(this.stance); }
+            /* Called once per ball. Waits while the player is already drawing back power; pausing stops the clock. */
+            if (!this.hurried && this.state.t > 15 && !(this.aiming && this.aimIn.power > 0.05)) { this.hurried = true; this.audio.announce('hurry'); }
             break;
           }
           case 'rolling': this.updateRolling(dt); break;
