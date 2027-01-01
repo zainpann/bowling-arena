@@ -31,7 +31,7 @@
       const chain = [this.input, level, drive, filter('highpass', 280, 0.8), filter('peaking', 1700, 0.9, 5), filter('lowpass', 4600, 0.7)];
       chain.reduce((a, b) => { a.connect(b); return b; });
       /* The leveller adds a lot of make-up gain, so trim back to sit just above the pins. */
-      const last = c.createGain(); last.gain.value = 0.24; chain[chain.length - 1].connect(last);
+      const last = (this.trim = c.createGain()); last.gain.value = HallSpeakers.TRIM; chain[chain.length - 1].connect(last);
       /* Each cabinet is placed in 3D and arrives a few milliseconds apart. */
       BS.SPEAKERS.forEach(([x, y, z], i) => {
         const d = c.createDelay(0.1), p = c.createPanner(); d.delayTime.value = [0, 0.007, 0.019, 0.027][i];
@@ -53,6 +53,7 @@
       this.room.buffer = ir; this.wet.gain.value = wet;
     }
   }
+  HallSpeakers.TRIM = 0.24;
   BS.HallSpeakers = HallSpeakers;
 
   class AudioManager {
@@ -78,7 +79,10 @@
       this.pa = new HallSpeakers(c, this.sfx); this.pa.setHall(this.hall);
       for (const [name, clip] of Object.entries(BS.CLIPS)) {
         const bytes = Uint8Array.from(atob(clip.data), (ch) => ch.charCodeAt(0));
-        c.decodeAudioData(bytes.buffer).then((b) => { this.clips[name] = b; }).catch((e) => console.warn('Clip ' + name + ' could not be decoded', e));
+        c.decodeAudioData(bytes.buffer).then((b) => {
+          this.clips[name] = b;
+          const w = this.waiting; if (w && w.name === name && performance.now() - w.at < 2000) this.announce(name, w.delay);
+        }).catch((e) => console.warn('Clip ' + name + ' could not be decoded', e));
       }
       this.setVolumes(this.vol);
       this.next = c.currentTime + 0.1; this.step = 0;
@@ -100,15 +104,20 @@
     announce(name, delay = 0) {
       this.stopAnnouncement();
       const buffer = this.clips[name];
+      /* The very first click both starts the audio and may ask for a clip: play it once it is ready. */
+      if (this.ctx && !buffer) this.waiting = { name, delay, at: performance.now() };
       if (!this.ctx || !buffer) return false;
       const c = this.ctx, src = c.createBufferSource(), g = c.createGain();
       src.buffer = buffer; g.gain.value = BS.CLIPS[name].gain;
+      /* boost makes up for the distance when a clip plays while the camera is far from the speakers. */
+      this.pa.trim.gain.value = HallSpeakers.TRIM * (BS.CLIPS[name].boost || 1);
       src.connect(g); g.connect(this.pa.input); src.start(c.currentTime + delay);
       this.dip(delay + buffer.duration + 0.3);
       this.speaking = { src, g }; src.onended = () => { if (this.speaking && this.speaking.src === src) this.speaking = null; };
       return true;
     }
     stopAnnouncement() {
+      this.waiting = null;
       if (!this.speaking) return;
       const { src, g } = this.speaking, t = this.ctx.currentTime; this.speaking = null;
       g.gain.setTargetAtTime(0, t, 0.03); src.stop(t + 0.2); this.dip(0);

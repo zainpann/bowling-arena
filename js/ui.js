@@ -55,7 +55,7 @@
       const [name, arg] = a.split(':'), g = this.g, quiet = ['buy', 'claimDay', 'claim'];
       if (!quiet.includes(name)) g.audio.play('click');
       const F = {
-        play: () => g.startMatch(),
+        play: () => { const fromMenu = this.name === 'menu'; g.startMatch(); if (fromMenu) g.audio.announce('start', 0.25); },
         open: () => this.open(arg),
         back: () => this.back(),
         tab: () => { this.tab = arg; this.pick = null; this.open('shop'); },
